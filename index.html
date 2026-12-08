@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Mis Finanzas</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f9d58">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Finanzas">
+<style>
+  :root {
+    color-scheme: light;
+    --plane:#f4f5f7; --surface:#fff; --surface-2:#f8f9fb;
+    --text:#16181d; --text-2:#5c6370; --text-3:#8a909c;
+    --border:rgba(16,18,24,0.10); --border-2:rgba(16,18,24,0.06);
+    --accent:#2f6df6; --accent-soft:#e8f0ff;
+    --ingreso:#0f9d58; --ingreso-soft:#e4f6ec;
+    --egreso:#d93a3a; --egreso-soft:#fdeaea;
+    --grid:#ececf0; --baseline:#cfd2d9;
+    --shadow:0 1px 2px rgba(16,18,24,0.04), 0 4px 16px rgba(16,18,24,0.05);
+    --radius:14px; --radius-sm:9px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      color-scheme: dark;
+      --plane:#0c0d10; --surface:#17191e; --surface-2:#1e2127;
+      --text:#eceef2; --text-2:#a2a8b4; --text-3:#727886;
+      --border:rgba(255,255,255,0.11); --border-2:rgba(255,255,255,0.06);
+      --accent:#4d84ff; --accent-soft:#1a2742;
+      --ingreso:#30c270; --ingreso-soft:#11271c;
+      --egreso:#f26060; --egreso-soft:#2c1618;
+      --grid:#26292f; --baseline:#3a3e46;
+      --shadow:0 1px 2px rgba(0,0,0,0.3), 0 6px 20px rgba(0,0,0,0.35);
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --plane:#0c0d10; --surface:#17191e; --surface-2:#1e2127;
+    --text:#eceef2; --text-2:#a2a8b4; --text-3:#727886;
+    --border:rgba(255,255,255,0.11); --border-2:rgba(255,255,255,0.06);
+    --accent:#4d84ff; --accent-soft:#1a2742;
+    --ingreso:#30c270; --ingreso-soft:#11271c;
+    --egreso:#f26060; --egreso-soft:#2c1618;
+    --grid:#26292f; --baseline:#3a3e46;
+    --shadow:0 1px 2px rgba(0,0,0,0.3), 0 6px 20px rgba(0,0,0,0.35);
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    background: var(--plane); color: var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-size: 15px; line-height: 1.5; -webkit-font-smoothing: antialiased;
+  }
+  .wrap {
+    max-width: 1080px; margin: 0 auto;
+    padding: max(24px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right))
+             calc(72px + env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
+  }
+  [hidden] { display: none !important; }
+
+  /* ---- Login / gate ---- */
+  .gate {
+    min-height: 100svh; display: grid; place-items: center;
+    padding: max(24px, env(safe-area-inset-top)) 20px calc(24px + env(safe-area-inset-bottom));
+  }
+  .card {
+    width: 100%; max-width: 380px; background: var(--surface);
+    border: 1px solid var(--border); border-radius: var(--radius);
+    box-shadow: var(--shadow); padding: 28px 24px; text-align: center;
+  }
+  .logo {
+    width: 64px; height: 64px; border-radius: 16px; margin: 0 auto 16px;
+    background: linear-gradient(180deg, #12aa62, #0c8250);
+    display: grid; place-items: center; color: #fff; font-size: 34px; font-weight: 800;
+    box-shadow: 0 6px 18px rgba(15,157,88,0.35);
+  }
+  .card h1 { font-size: 21px; font-weight: 680; margin: 0 0 4px; letter-spacing: -0.01em; }
+  .card p.lead { color: var(--text-2); font-size: 14px; margin: 0 0 20px; }
+  .card label { display: block; text-align: left; font-size: 12.5px; color: var(--text-2); margin-bottom: 6px; font-weight: 550; }
+  .card input[type=email] {
+    width: 100%; padding: 11px 12px; font-size: 15px; font-family: inherit;
+    color: var(--text); background: var(--surface-2);
+    border: 1px solid var(--border); border-radius: var(--radius-sm); margin-bottom: 12px;
+  }
+  .card input[type=email]:focus { outline: 2px solid var(--accent); border-color: var(--accent); }
+  .btn {
+    width: 100%; padding: 12px; border: 0; border-radius: var(--radius-sm);
+    background: var(--accent); color: #fff; font-size: 15px; font-weight: 600;
+    cursor: pointer; font-family: inherit;
+  }
+  .btn:hover { filter: brightness(1.06); }
+  .btn:disabled { opacity: 0.6; cursor: default; }
+  .note { margin-top: 14px; font-size: 12.5px; color: var(--text-3); line-height: 1.45; }
+  .note.err { color: var(--egreso); }
+  .note.ok { color: var(--ingreso); }
+  .setup {
+    text-align: left; background: var(--surface-2); border: 1px solid var(--border);
+    border-radius: var(--radius-sm); padding: 14px; font-size: 13px; color: var(--text-2); margin-top: 8px;
+  }
+  .setup code { background: var(--plane); padding: 1px 5px; border-radius: 4px; font-size: 12px; }
+
+  /* ---- App header ---- */
+  header.app { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 22px; }
+  .brand h1 { font-size: 22px; font-weight: 650; letter-spacing: -0.01em; margin: 0; }
+  .brand p { margin: 2px 0 0; color: var(--text-2); font-size: 13.5px; }
+  .toolbar { display: flex; align-items: center; gap: 8px; }
+  .monthnav { display: flex; align-items: center; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); box-shadow: var(--shadow); overflow: hidden; }
+  .monthnav button { border: 0; background: transparent; color: var(--text-2); width: 34px; height: 38px; cursor: pointer; font-size: 17px; display: grid; place-items: center; }
+  .monthnav button:hover { background: var(--surface-2); color: var(--text); }
+  .monthnav .label { min-width: 128px; text-align: center; font-weight: 600; font-size: 14px; text-transform: capitalize; padding: 0 4px; }
+  .icon-btn { border: 1px solid var(--border); background: var(--surface); color: var(--text-2); width: 38px; height: 38px; border-radius: var(--radius-sm); cursor: pointer; box-shadow: var(--shadow); display: grid; place-items: center; font-size: 16px; }
+  .icon-btn:hover { color: var(--text); background: var(--surface-2); }
+
+  .tiles { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 14px; margin-bottom: 14px; }
+  .tile { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); padding: 16px 18px; }
+  .tile .k { font-size: 12px; font-weight: 600; letter-spacing: 0.02em; color: var(--text-2); text-transform: uppercase; display: flex; align-items: center; gap: 7px; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; flex: none; }
+  .dot.in { background: var(--ingreso); } .dot.out { background: var(--egreso); }
+  .tile .v { font-size: 30px; font-weight: 680; letter-spacing: -0.02em; margin-top: 8px; font-variant-numeric: tabular-nums; }
+  .tile.balance .v { font-size: 34px; }
+  .tile .v.pos { color: var(--ingreso); } .tile .v.neg { color: var(--egreso); }
+  .tile .sub { font-size: 12.5px; color: var(--text-3); margin-top: 3px; }
+
+  .cols { display: grid; grid-template-columns: 340px 1fr; gap: 14px; align-items: start; }
+  .panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); padding: 18px; }
+  .panel h2 { font-size: 14px; font-weight: 650; margin: 0 0 14px; letter-spacing: -0.005em; }
+  .panel h2 .hint { font-weight: 400; color: var(--text-3); font-size: 12.5px; }
+
+  .seg { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; background: var(--surface-2); border: 1px solid var(--border-2); border-radius: var(--radius-sm); padding: 4px; margin-bottom: 14px; }
+  .seg label { position: relative; text-align: center; padding: 8px 0; border-radius: 7px; font-size: 13.5px; font-weight: 600; color: var(--text-2); cursor: pointer; user-select: none; }
+  .seg input { position: absolute; opacity: 0; inset: 0; cursor: pointer; }
+  .seg label:has(input:checked).in  { background: var(--ingreso-soft); color: var(--ingreso); }
+  .seg label:has(input:checked).out { background: var(--egreso-soft);  color: var(--egreso); }
+  .seg label:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+  .field { margin-bottom: 12px; }
+  .field label { display: block; font-size: 12.5px; color: var(--text-2); margin-bottom: 5px; font-weight: 550; }
+  .field input, .field select { width: 100%; padding: 10px 11px; font-size: 15px; font-family: inherit; color: var(--text); background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-sm); }
+  .field input:focus, .field select:focus { outline: 2px solid var(--accent); border-color: var(--accent); }
+  .field.amount { position: relative; }
+  .field.amount .cur { position: absolute; left: 11px; bottom: 11px; color: var(--text-3); font-size: 15px; pointer-events: none; }
+  .field.amount input { padding-left: 24px; font-variant-numeric: tabular-nums; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .submit { width: 100%; margin-top: 4px; padding: 11px; border: 0; border-radius: var(--radius-sm); background: var(--accent); color: #fff; font-size: 15px; font-weight: 600; cursor: pointer; font-family: inherit; }
+  .submit:hover { filter: brightness(1.06); } .submit:active { transform: translateY(1px); }
+
+  .chartcard { margin-bottom: 14px; }
+  .legend { display: flex; gap: 16px; font-size: 12.5px; color: var(--text-2); }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .legend i { width: 11px; height: 11px; border-radius: 3px; display: inline-block; }
+  .legend i.in { background: var(--ingreso); } .legend i.out { background: var(--egreso); }
+  .chart-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  svg { display: block; width: 100%; height: auto; }
+  svg text { fill: var(--text-2); font-size: 11px; font-family: inherit; }
+  svg .grid { stroke: var(--grid); stroke-width: 1; }
+  svg .base { stroke: var(--baseline); stroke-width: 1; }
+  .bar { cursor: pointer; transition: opacity .12s; }
+  .bar:hover { opacity: 0.82; }
+
+  .tip { position: fixed; z-index: 30; pointer-events: none; opacity: 0; transform: translate(-50%, -112%); transition: opacity .1s; background: var(--text); color: var(--plane); padding: 7px 10px; border-radius: 8px; font-size: 12px; line-height: 1.35; white-space: nowrap; box-shadow: 0 4px 14px rgba(0,0,0,0.25); }
+  .tip b { font-variant-numeric: tabular-nums; }
+
+  .ledger-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 4px; }
+  .count { font-size: 12.5px; color: var(--text-3); }
+  ul.mov { list-style: none; margin: 0; padding: 0; }
+  ul.mov li { display: grid; grid-template-columns: 38px 1fr auto 30px; align-items: center; gap: 12px; padding: 11px 2px; border-bottom: 1px solid var(--border-2); }
+  ul.mov li:last-child { border-bottom: 0; }
+  .tag { width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center; font-size: 17px; flex: none; }
+  .tag.in { background: var(--ingreso-soft); } .tag.out { background: var(--egreso-soft); }
+  .m-main { min-width: 0; }
+  .m-desc { font-weight: 550; font-size: 14.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .m-meta { font-size: 12.5px; color: var(--text-3); margin-top: 1px; }
+  .m-amt { font-weight: 650; font-variant-numeric: tabular-nums; font-size: 15px; text-align: right; }
+  .m-amt.in { color: var(--ingreso); } .m-amt.out { color: var(--egreso); }
+  .del { border: 0; background: transparent; color: var(--text-3); cursor: pointer; width: 30px; height: 30px; border-radius: 7px; font-size: 15px; display: grid; place-items: center; }
+  .del:hover { background: var(--egreso-soft); color: var(--egreso); }
+
+  .empty { text-align: center; color: var(--text-3); padding: 34px 12px; font-size: 14px; }
+  .empty .big { font-size: 26px; display: block; margin-bottom: 8px; }
+
+  .cats { margin-top: 2px; }
+  .cat-row { margin-bottom: 11px; }
+  .cat-top { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 4px; }
+  .cat-top .amt { font-variant-numeric: tabular-nums; color: var(--text-2); }
+  .cat-bar { height: 8px; background: var(--surface-2); border-radius: 5px; overflow: hidden; }
+  .cat-bar i { display: block; height: 100%; background: var(--egreso); border-radius: 5px; }
+
+  footer.app { text-align: center; color: var(--text-3); font-size: 12px; margin-top: 28px; }
+  footer.app .who { color: var(--text-2); }
+  footer.app button { background: none; border: 0; color: var(--text-2); text-decoration: underline; cursor: pointer; font: inherit; }
+
+  @media (max-width: 760px) {
+    .tiles { grid-template-columns: 1fr; }
+    .cols { grid-template-columns: 1fr; }
+    .tile.balance .v { font-size: 30px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ======= LOGIN ======= -->
+<div class="gate" id="gate">
+  <div class="card">
+    <div class="logo">$</div>
+    <h1>Mis Finanzas</h1>
+    <p class="lead">Llevá tus ingresos y egresos, mes a mes.</p>
+
+    <div id="loginBox">
+      <form id="loginForm">
+        <label for="email">Tu email</label>
+        <input id="email" type="email" autocomplete="email" placeholder="vos@ejemplo.com" required>
+        <button class="btn" id="loginBtn" type="submit">Enviarme el link para entrar</button>
+      </form>
+      <p class="note" id="loginNote">Te mandamos un link al mail. Lo abrís y entrás, sin contraseña.</p>
+    </div>
+
+    <div id="setupBox" hidden>
+      <p class="note err">Falta conectar la base de datos.</p>
+      <div class="setup">
+        Editá <code>config.js</code> y pegá la <b>URL</b> y la <b>anon key</b> de tu proyecto Supabase
+        (Settings → API). Después volvé a desplegar.
+      </div>
+    </div>
+
+    <p class="note" id="loadingNote">Cargando…</p>
+  </div>
+</div>
+
+<!-- ======= APP ======= -->
+<div class="wrap" id="app" hidden>
+  <header class="app">
+    <div class="brand">
+      <h1>Mis Finanzas</h1>
+      <p>Tus ingresos y egresos, mes a mes</p>
+    </div>
+    <div class="toolbar">
+      <div class="monthnav">
+        <button id="prevM" aria-label="Mes anterior">‹</button>
+        <span class="label" id="monthLabel"></span>
+        <button id="nextM" aria-label="Mes siguiente">›</button>
+      </div>
+      <button class="icon-btn" id="themeBtn" aria-label="Cambiar tema" title="Tema claro / oscuro">◐</button>
+    </div>
+  </header>
+
+  <section class="tiles">
+    <div class="tile balance">
+      <div class="k">Balance del mes</div>
+      <div class="v" id="balV">$0</div>
+      <div class="sub" id="balSub">Ingresos menos egresos</div>
+    </div>
+    <div class="tile">
+      <div class="k"><span class="dot in"></span> Ingresos</div>
+      <div class="v pos" id="inV">$0</div>
+      <div class="sub" id="inSub">0 movimientos</div>
+    </div>
+    <div class="tile">
+      <div class="k"><span class="dot out"></span> Egresos</div>
+      <div class="v neg" id="outV">$0</div>
+      <div class="sub" id="outSub">0 movimientos</div>
+    </div>
+  </section>
+
+  <div class="panel chartcard">
+    <div class="chart-head">
+      <h2 style="margin:0">Ingresos vs egresos <span class="hint">· últimos 6 meses</span></h2>
+      <div class="legend">
+        <span><i class="in"></i> Ingresos</span>
+        <span><i class="out"></i> Egresos</span>
+      </div>
+    </div>
+    <svg id="chart" viewBox="0 0 720 240" role="img" aria-label="Gráfico de ingresos y egresos por mes"></svg>
+  </div>
+
+  <div class="cols">
+    <div class="panel">
+      <h2>Cargar movimiento</h2>
+      <form id="form">
+        <div class="seg">
+          <label class="in"><input type="radio" name="tipo" value="ingreso"> Ingreso</label>
+          <label class="out"><input type="radio" name="tipo" value="egreso" checked> Egreso</label>
+        </div>
+        <div class="field amount">
+          <label for="monto">Monto</label>
+          <span class="cur">$</span>
+          <input id="monto" type="text" inputmode="numeric" autocomplete="off" placeholder="0" required>
+        </div>
+        <div class="field">
+          <label for="desc">Descripción <span style="color:var(--text-3);font-weight:400">(opcional)</span></label>
+          <input id="desc" type="text" maxlength="60" placeholder="Opcional">
+        </div>
+        <div class="row2">
+          <div class="field">
+            <label for="cat">Categoría</label>
+            <select id="cat"></select>
+          </div>
+          <div class="field">
+            <label for="fecha">Fecha</label>
+            <input id="fecha" type="date" required>
+          </div>
+        </div>
+        <button class="submit" type="submit">Agregar movimiento</button>
+      </form>
+    </div>
+
+    <div>
+      <div class="panel" style="margin-bottom:14px">
+        <div class="ledger-head">
+          <h2 style="margin:0">Movimientos</h2>
+          <span class="count" id="count"></span>
+        </div>
+        <ul class="mov" id="list"></ul>
+      </div>
+      <div class="panel">
+        <h2>En qué se va la plata <span class="hint">· egresos del mes</span></h2>
+        <div class="cats" id="cats"></div>
+      </div>
+    </div>
+  </div>
+
+  <footer class="app">
+    <span class="who" id="who"></span> ·
+    <button id="logout">Cerrar sesión</button> ·
+    <button id="clearAll">Vaciar todo</button>
+  </footer>
+</div>
+
+<div class="tip" id="tip"></div>
+
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+(function () {
+  "use strict";
+
+  var $ = function (id) { return document.getElementById(id); };
+  var cfg = window.FINANZAS_CONFIG || {};
+  var configured = cfg.SUPABASE_URL && cfg.SUPABASE_ANON_KEY &&
+                   cfg.SUPABASE_URL.indexOf("TU-PROYECTO") < 0 &&
+                   cfg.SUPABASE_ANON_KEY.indexOf("TU-ANON") < 0;
+
+  if (!configured) {
+    $("loadingNote").hidden = true;
+    $("loginBox").hidden = true;
+    $("setupBox").hidden = false;
+    return;
+  }
+
+  var sb = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY);
+
+  // ---------- formato / datos ----------
+  var CATS = {
+    ingreso: ["Mes", "Abuela", "Otros"],
+    egreso:  ["Ropa", "Comida", "Delivery", "Peluquero", "Compras", "Otros"]
+  };
+  var ICON = {
+    Mes: "📅", Abuela: "👵",
+    Ropa: "👕", Comida: "🛒", Delivery: "🛵", Peluquero: "💇", Compras: "🛍️",
+    Otros: "•"
+  };
+  var monthFmt = new Intl.DateTimeFormat("es-AR", { month: "long", year: "numeric" });
+  var monthShort = new Intl.DateTimeFormat("es-AR", { month: "short" });
+  var dayFmt = new Intl.DateTimeFormat("es-AR", { day: "2-digit", month: "short" });
+
+  function money(n) {
+    var s = Math.round(Math.abs(n)).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+    return (n < 0 ? "-$" : "$") + s;
+  }
+  function todayISO() { return new Date().toISOString().slice(0, 10); }
+  function ymOf(iso) { return iso.slice(0, 7); }
+  function parseISO(iso) { var p = iso.split("-"); return new Date(+p[0], +p[1] - 1, +p[2]); }
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+
+  var state = [];   // movimientos del usuario
+  var view = ymOf(todayISO());
+  var tip = $("tip");
+
+  // ---------- auth ----------
+  $("loginForm").addEventListener("submit", async function (e) {
+    e.preventDefault();
+    var email = $("email").value.trim();
+    if (!email) return;
+    var btn = $("loginBtn"), note = $("loginNote");
+    btn.disabled = true; btn.textContent = "Enviando…";
+    note.className = "note";
+    try {
+      var r = await sb.auth.signInWithOtp({
+        email: email,
+        options: { emailRedirectTo: window.location.origin + window.location.pathname }
+      });
+      if (r.error) throw r.error;
+      note.className = "note ok";
+      note.textContent = "¡Listo! Te mandamos un link a " + email + ". Abrilo desde este dispositivo.";
+    } catch (err) {
+      note.className = "note err";
+      note.textContent = "No se pudo enviar: " + (err.message || "probá de nuevo");
+    } finally {
+      btn.disabled = false; btn.textContent = "Enviarme el link para entrar";
+    }
+  });
+
+  $("logout").onclick = async function () { await sb.auth.signOut(); };
+
+  sb.auth.onAuthStateChange(function (_event, session) { applySession(session); });
+  sb.auth.getSession().then(function (r) { applySession(r.data.session); });
+
+  var current = null;
+  function applySession(session) {
+    $("loadingNote").hidden = true;
+    if (session && session.user) {
+      current = session.user;
+      $("gate").hidden = true;
+      $("app").hidden = false;
+      $("who").textContent = current.email || "";
+      loadData();
+    } else {
+      current = null;
+      $("app").hidden = true;
+      $("gate").hidden = false;
+      $("loginBox").hidden = false;
+    }
+  }
+
+  // ---------- data (Supabase) ----------
+  function toRow(r) {
+    return { id: r.id, tipo: r.tipo, monto: +r.monto, cat: r.categoria, desc: r.descripcion || r.categoria, fecha: r.fecha };
+  }
+  async function loadData() {
+    var r = await sb.from("movimientos").select("*").order("fecha", { ascending: false }).order("created_at", { ascending: false });
+    if (r.error) { console.error(r.error); return; }
+    state = (r.data || []).map(toRow);
+    render();
+  }
+  async function addMov(m) {
+    var r = await sb.from("movimientos").insert({
+      tipo: m.tipo, monto: m.monto, categoria: m.cat, descripcion: m.desc, fecha: m.fecha
+    }).select();
+    if (r.error) { alert("No se pudo guardar: " + r.error.message); return; }
+    if (r.data && r.data[0]) state.unshift(toRow(r.data[0]));
+    render();
+  }
+  async function del(id) {
+    var r = await sb.from("movimientos").delete().eq("id", id);
+    if (r.error) { alert("No se pudo borrar: " + r.error.message); return; }
+    state = state.filter(function (t) { return t.id !== id; });
+    render();
+  }
+  $("clearAll").onclick = async function () {
+    if (!confirm("¿Borrar TODOS tus movimientos? Esto no se puede deshacer.")) return;
+    if (!current) return;
+    var r = await sb.from("movimientos").delete().eq("user_id", current.id);
+    if (r.error) { alert("No se pudo: " + r.error.message); return; }
+    state = []; render();
+  };
+
+  // ---------- form ----------
+  var form = $("form");
+  function fillCats() {
+    var sel = $("cat"); sel.innerHTML = "";
+    CATS[form.tipo.value].forEach(function (c) {
+      var o = document.createElement("option"); o.value = c; o.textContent = c; sel.appendChild(o);
+    });
+  }
+  Array.prototype.forEach.call(form.tipo, function (r) { r.addEventListener("change", fillCats); });
+  fillCats();
+  $("fecha").value = todayISO();
+  $("monto").addEventListener("input", function () {
+    var d = this.value.replace(/\D/g, "");
+    this.value = d ? d.replace(/\B(?=(\d{3})+(?!\d))/g, ".") : "";
+  });
+  form.addEventListener("submit", function (e) {
+    e.preventDefault();
+    var monto = parseInt($("monto").value.replace(/\D/g, ""), 10);
+    if (!(monto > 0)) return;
+    var fecha = $("fecha").value || todayISO();
+    addMov({ tipo: form.tipo.value, monto: monto, cat: $("cat").value, desc: $("desc").value.trim() || $("cat").value, fecha: fecha });
+    view = ymOf(fecha);
+    $("monto").value = ""; $("desc").value = ""; $("fecha").value = todayISO();
+    $("monto").focus();
+  });
+
+  // ---------- month nav + theme ----------
+  function shiftMonth(delta) {
+    var p = view.split("-"), d = new Date(+p[0], +p[1] - 1 + delta, 1);
+    view = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0");
+    render();
+  }
+  $("prevM").onclick = function () { shiftMonth(-1); };
+  $("nextM").onclick = function () { shiftMonth(1); };
+  $("themeBtn").onclick = function () {
+    var root = document.documentElement, now = root.getAttribute("data-theme");
+    var dark = now ? now === "dark" : window.matchMedia("(prefers-color-scheme: dark)").matches;
+    root.setAttribute("data-theme", dark ? "light" : "dark");
+    render();
+  };
+
+  // ---------- render ----------
+  function monthData(ym) {
+    var ingreso = 0, egreso = 0, movs = [];
+    state.forEach(function (t) {
+      if (ymOf(t.fecha) !== ym) return;
+      movs.push(t);
+      if (t.tipo === "ingreso") ingreso += t.monto; else egreso += t.monto;
+    });
+    movs.sort(function (a, b) { return a.fecha < b.fecha ? 1 : a.fecha > b.fecha ? -1 : 0; });
+    return { ingreso: ingreso, egreso: egreso, movs: movs };
+  }
+
+  function render() {
+    if ($("app").hidden) return;
+    var vd = new Date(+view.slice(0, 4), +view.slice(5, 7) - 1, 1);
+    $("monthLabel").textContent = monthFmt.format(vd);
+
+    var d = monthData(view);
+    var bal = d.ingreso - d.egreso;
+    var balEl = $("balV");
+    balEl.textContent = (bal >= 0 ? "" : "–") + money(Math.abs(bal));
+    balEl.className = "v " + (bal >= 0 ? "pos" : "neg");
+    $("balSub").textContent = bal >= 0 ? "Te sobró plata este mes" : "Gastaste más de lo que entró";
+
+    $("inV").textContent = money(d.ingreso);
+    $("outV").textContent = money(d.egreso);
+    var ci = d.movs.filter(function (t) { return t.tipo === "ingreso"; }).length;
+    var co = d.movs.length - ci;
+    $("inSub").textContent = ci + (ci === 1 ? " movimiento" : " movimientos");
+    $("outSub").textContent = co + (co === 1 ? " movimiento" : " movimientos");
+
+    renderList(d.movs);
+    renderCats(d.movs, d.egreso);
+    renderChart();
+  }
+
+  function renderList(movs) {
+    var ul = $("list");
+    $("count").textContent = movs.length + (movs.length === 1 ? " movimiento" : " movimientos");
+    ul.innerHTML = "";
+    if (!movs.length) {
+      var li = document.createElement("li");
+      li.style.gridTemplateColumns = "1fr";
+      li.innerHTML = '<div class="empty"><span class="big">🧾</span>No hay movimientos este mes.<br>Cargá uno desde el panel de la izquierda.</div>';
+      ul.appendChild(li); return;
+    }
+    movs.forEach(function (t) {
+      var li = document.createElement("li");
+      var tag = document.createElement("div");
+      tag.className = "tag " + (t.tipo === "ingreso" ? "in" : "out");
+      tag.textContent = ICON[t.cat] || "•";
+      var main = document.createElement("div"); main.className = "m-main";
+      var desc = document.createElement("div"); desc.className = "m-desc"; desc.textContent = t.desc;
+      var meta = document.createElement("div"); meta.className = "m-meta"; meta.textContent = t.cat + " · " + dayFmt.format(parseISO(t.fecha));
+      main.appendChild(desc); main.appendChild(meta);
+      var amt = document.createElement("div");
+      amt.className = "m-amt " + (t.tipo === "ingreso" ? "in" : "out");
+      amt.textContent = (t.tipo === "ingreso" ? "+ " : "– ") + money(t.monto);
+      var b = document.createElement("button");
+      b.className = "del"; b.setAttribute("aria-label", "Borrar"); b.textContent = "✕";
+      b.onclick = function () { del(t.id); };
+      li.appendChild(tag); li.appendChild(main); li.appendChild(amt); li.appendChild(b);
+      ul.appendChild(li);
+    });
+  }
+
+  function renderCats(movs, total) {
+    var box = $("cats"); box.innerHTML = "";
+    var map = {};
+    movs.forEach(function (t) { if (t.tipo === "egreso") map[t.cat] = (map[t.cat] || 0) + t.monto; });
+    var rows = Object.keys(map).map(function (k) { return { cat: k, v: map[k] }; }).sort(function (a, b) { return b.v - a.v; });
+    if (!rows.length) { box.innerHTML = '<div class="empty" style="padding:18px 0">Sin egresos este mes 🎉</div>'; return; }
+    var max = rows[0].v;
+    rows.forEach(function (r) {
+      var pct = total > 0 ? Math.round(r.v / total * 100) : 0;
+      var row = document.createElement("div"); row.className = "cat-row";
+      var top = document.createElement("div"); top.className = "cat-top";
+      top.innerHTML = '<span>' + (ICON[r.cat] || "•") + " " + escapeHtml(r.cat) + ' <span style="color:var(--text-3)">· ' + pct + '%</span></span><span class="amt">' + money(r.v) + '</span>';
+      var bar = document.createElement("div"); bar.className = "cat-bar";
+      var fill = document.createElement("i"); fill.style.width = (r.v / max * 100) + "%";
+      bar.appendChild(fill); row.appendChild(top); row.appendChild(bar); box.appendChild(row);
+    });
+  }
+
+  function lastMonths(n, endYm) {
+    var out = [], y = +endYm.slice(0, 4), m = +endYm.slice(5, 7) - 1;
+    for (var i = n - 1; i >= 0; i--) { var d = new Date(y, m - i, 1); out.push(d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0")); }
+    return out;
+  }
+  function niceMax(v) { var p = Math.pow(10, Math.floor(Math.log10(v))); var n = v / p; var s = n <= 1 ? 1 : n <= 2 ? 2 : n <= 5 ? 5 : 10; return s * p; }
+  function shortMoney(v) {
+    if (v >= 1e6) return "$" + (v / 1e6).toFixed(v % 1e6 === 0 ? 0 : 1) + "M";
+    if (v >= 1e3) return "$" + Math.round(v / 1e3) + "k";
+    return "$" + Math.round(v);
+  }
+  function cssVar(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
+
+  function renderChart() {
+    var svg = $("chart");
+    var W = 720, H = 240, padL = 8, padR = 8, padT = 14, padB = 30;
+    var plotW = W - padL - padR, plotH = H - padT - padB;
+    var data = lastMonths(6, view).map(function (ym) { var md = monthData(ym); return { ym: ym, ingreso: md.ingreso, egreso: md.egreso }; });
+    var max = 0; data.forEach(function (d) { max = Math.max(max, d.ingreso, d.egreso); });
+    if (max <= 0) max = 1;
+    var top = niceMax(max);
+    var ns = "http://www.w3.org/2000/svg";
+    while (svg.firstChild) svg.removeChild(svg.firstChild);
+    for (var i = 0; i <= 4; i++) {
+      var val = top / 4 * i, y = padT + plotH - (val / top) * plotH;
+      var line = document.createElementNS(ns, "line");
+      line.setAttribute("x1", padL); line.setAttribute("x2", W - padR);
+      line.setAttribute("y1", y); line.setAttribute("y2", y);
+      line.setAttribute("class", i === 0 ? "base" : "grid"); svg.appendChild(line);
+      var tx = document.createElementNS(ns, "text");
+      tx.setAttribute("x", padL + 2); tx.setAttribute("y", y - 4);
+      tx.textContent = shortMoney(val); svg.appendChild(tx);
+    }
+    var groupW = plotW / data.length, barW = Math.min(26, groupW * 0.28), gap = 6;
+    var cIn = cssVar("--ingreso"), cOut = cssVar("--egreso");
+    data.forEach(function (d, idx) {
+      var cx = padL + groupW * idx + groupW / 2;
+      drawBar(svg, ns, cx - barW - gap / 2, barW, d.ingreso, top, padT, plotH, cIn, "Ingresos", d.ym);
+      drawBar(svg, ns, cx + gap / 2, barW, d.egreso, top, padT, plotH, cOut, "Egresos", d.ym);
+      var lbl = document.createElementNS(ns, "text");
+      lbl.setAttribute("x", cx); lbl.setAttribute("y", H - 10); lbl.setAttribute("text-anchor", "middle");
+      var md = new Date(+d.ym.slice(0, 4), +d.ym.slice(5, 7) - 1, 1);
+      var t = monthShort.format(md).replace(".", "");
+      if (d.ym === view) { lbl.setAttribute("style", "fill:var(--text);font-weight:600"); t = t + " ·"; }
+      lbl.textContent = t; svg.appendChild(lbl);
+    });
+  }
+  function drawBar(svg, ns, x, w, val, top, padT, plotH, color, label, ym) {
+    var h = Math.max(val > 0 ? 2 : 0, (val / top) * plotH), y = padT + plotH - h;
+    var r = document.createElementNS(ns, "rect");
+    r.setAttribute("x", x); r.setAttribute("y", y); r.setAttribute("width", w); r.setAttribute("height", h);
+    r.setAttribute("rx", 4); r.setAttribute("fill", color); r.setAttribute("class", "bar");
+    var md = new Date(+ym.slice(0, 4), +ym.slice(5, 7) - 1, 1), mlabel = monthFmt.format(md);
+    r.addEventListener("mousemove", function (e) { showTip(e, label, val, mlabel); });
+    r.addEventListener("mouseleave", hideTip);
+    svg.appendChild(r);
+  }
+  function showTip(e, label, val, month) {
+    tip.innerHTML = '<div style="color:var(--text-3);text-transform:capitalize">' + escapeHtml(month) + '</div>' + label + ': <b>' + money(val) + '</b>';
+    tip.style.left = e.clientX + "px"; tip.style.top = e.clientY + "px"; tip.style.opacity = "1";
+  }
+  function hideTip() { tip.style.opacity = "0"; }
+})();
+</script>
+</body>
+</html>
