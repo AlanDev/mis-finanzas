@@ -169,8 +169,9 @@
   .ledger-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 4px; }
   .count { font-size: 12.5px; color: var(--text-3); }
   ul.mov { list-style: none; margin: 0; padding: 0; }
-  ul.mov li { display: grid; grid-template-columns: 38px 1fr auto 30px; align-items: center; gap: 12px; padding: 11px 2px; border-bottom: 1px solid var(--border-2); }
+  ul.mov li { display: grid; grid-template-columns: 38px 1fr auto auto; align-items: center; gap: 12px; padding: 11px 2px; border-bottom: 1px solid var(--border-2); }
   ul.mov li:last-child { border-bottom: 0; }
+  .acts { display: flex; gap: 2px; }
   .tag { width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center; font-size: 17px; flex: none; }
   .tag.in { background: var(--ingreso-soft); } .tag.out { background: var(--egreso-soft); }
   .m-main { min-width: 0; }
@@ -180,6 +181,8 @@
   .m-amt.in { color: var(--ingreso); } .m-amt.out { color: var(--egreso); }
   .del { border: 0; background: transparent; color: var(--text-3); cursor: pointer; width: 30px; height: 30px; border-radius: 7px; font-size: 15px; display: grid; place-items: center; }
   .del:hover { background: var(--egreso-soft); color: var(--egreso); }
+  .edit { border: 0; background: transparent; color: var(--text-3); cursor: pointer; width: 30px; height: 30px; border-radius: 7px; font-size: 14px; display: grid; place-items: center; }
+  .edit:hover { background: var(--accent-soft); color: var(--accent); }
 
   .empty { text-align: center; color: var(--text-3); padding: 34px 12px; font-size: 14px; }
   .empty .big { font-size: 26px; display: block; margin-bottom: 8px; }
@@ -280,7 +283,7 @@
 
   <div class="cols">
     <div class="panel">
-      <h2>Cargar movimiento</h2>
+      <h2 id="formTitle">Cargar movimiento</h2>
       <form id="form">
         <div class="seg">
           <label class="in"><input type="radio" name="tipo" value="ingreso"> Ingreso</label>
@@ -305,7 +308,8 @@
             <input id="fecha" type="date" required>
           </div>
         </div>
-        <button class="submit" type="submit">Agregar movimiento</button>
+        <button class="submit" type="submit" id="submitBtn">Agregar movimiento</button>
+        <button type="button" id="cancelEdit" hidden style="width:100%;margin-top:8px;padding:11px;border:1px solid var(--border);border-radius:var(--radius-sm);background:transparent;color:var(--text-2);font:inherit;font-weight:600;cursor:pointer">Cancelar edición</button>
       </form>
     </div>
 
@@ -449,6 +453,17 @@
     if (r.data && r.data[0]) state.unshift(toRow(r.data[0]));
     render();
   }
+  async function updateMov(id, m) {
+    var r = await sb.from("movimientos").update({
+      tipo: m.tipo, monto: m.monto, categoria: m.cat, descripcion: m.desc, fecha: m.fecha
+    }).eq("id", id).select();
+    if (r.error) { alert("No se pudo guardar el cambio: " + r.error.message); return; }
+    if (r.data && r.data[0]) {
+      var upd = toRow(r.data[0]);
+      state = state.map(function (t) { return t.id === id ? upd : t; });
+    }
+    render();
+  }
   async function del(id) {
     var r = await sb.from("movimientos").delete().eq("id", id);
     if (r.error) { alert("No se pudo borrar: " + r.error.message); return; }
@@ -478,14 +493,40 @@
     var d = this.value.replace(/\D/g, "");
     this.value = d ? d.replace(/\B(?=(\d{3})+(?!\d))/g, ".") : "";
   });
+  var editingId = null;
+
+  function startEdit(t) {
+    editingId = t.id;
+    Array.prototype.forEach.call(form.tipo, function (r) { r.checked = (r.value === t.tipo); });
+    fillCats();
+    $("cat").value = t.cat;
+    $("monto").value = String(t.monto).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+    $("desc").value = (t.desc === t.cat ? "" : t.desc);
+    $("fecha").value = t.fecha;
+    $("formTitle").textContent = "Editar movimiento";
+    $("submitBtn").textContent = "Guardar cambios";
+    $("cancelEdit").hidden = false;
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    $("monto").focus();
+  }
+  function endEdit() {
+    editingId = null;
+    $("formTitle").textContent = "Cargar movimiento";
+    $("submitBtn").textContent = "Agregar movimiento";
+    $("cancelEdit").hidden = true;
+    $("monto").value = ""; $("desc").value = ""; $("fecha").value = todayISO();
+  }
+  $("cancelEdit").onclick = endEdit;
+
   form.addEventListener("submit", function (e) {
     e.preventDefault();
     var monto = parseInt($("monto").value.replace(/\D/g, ""), 10);
     if (!(monto > 0)) return;
     var fecha = $("fecha").value || todayISO();
-    addMov({ tipo: form.tipo.value, monto: monto, cat: $("cat").value, desc: $("desc").value.trim() || $("cat").value, fecha: fecha });
+    var m = { tipo: form.tipo.value, monto: monto, cat: $("cat").value, desc: $("desc").value.trim() || $("cat").value, fecha: fecha };
+    if (editingId) { updateMov(editingId, m); } else { addMov(m); }
     view = ymOf(fecha);
-    $("monto").value = ""; $("desc").value = ""; $("fecha").value = todayISO();
+    endEdit();
     $("monto").focus();
   });
 
@@ -562,10 +603,15 @@
       var amt = document.createElement("div");
       amt.className = "m-amt " + (t.tipo === "ingreso" ? "in" : "out");
       amt.textContent = (t.tipo === "ingreso" ? "+ " : "– ") + money(t.monto);
+      var acts = document.createElement("div"); acts.className = "acts";
+      var eb = document.createElement("button");
+      eb.className = "edit"; eb.setAttribute("aria-label", "Editar"); eb.textContent = "✎";
+      eb.onclick = function () { startEdit(t); };
       var b = document.createElement("button");
       b.className = "del"; b.setAttribute("aria-label", "Borrar"); b.textContent = "✕";
       b.onclick = function () { del(t.id); };
-      li.appendChild(tag); li.appendChild(main); li.appendChild(amt); li.appendChild(b);
+      acts.appendChild(eb); acts.appendChild(b);
+      li.appendChild(tag); li.appendChild(main); li.appendChild(amt); li.appendChild(acts);
       ul.appendChild(li);
     });
   }
