@@ -167,6 +167,25 @@
   .tk-note svg { width: 1.0625rem; height: 1.0625rem; margin-top: 3px; color: var(--ink-3); }
   .tk-note.pos svg { color: var(--in); }
   .tk-note.neg svg { color: var(--out); }
+  .tk-goal { margin-top: 14px; padding-top: 10px; border-top: 1px dashed var(--line-2); }
+  .tk-link {
+    display: inline-flex; align-items: center; gap: 6px; padding: 2px 0; border: 0; background: none; cursor: pointer;
+    color: var(--ink-2); font-size: 1rem; text-align: left;
+    text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--line-2);
+    transition: color .15s ease-out, text-decoration-color .15s ease-out;
+  }
+  .tk-link:hover { color: var(--ink); text-decoration-color: currentColor; }
+  .tk-link svg { width: .9375rem; height: .9375rem; color: var(--ink-3); }
+  .tk-invite { margin-top: 12px; font-size: .9375rem; font-weight: 500; }
+  .goal-bar { height: 8px; margin: 8px 0 6px; border-radius: 4px; background: var(--paper-2); overflow: hidden; }
+  .goal-bar i { display: block; height: 100%; border-radius: 4px; background: var(--ink); transition: width .3s cubic-bezier(.16,1,.3,1); }
+  .goal-bar.over i { background: var(--out); }
+  .goal-cap { display: flex; justify-content: space-between; gap: 12px; font-size: .8125rem; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+  .goal-edit { margin-top: 14px; padding-top: 14px; border-top: 1px dashed var(--line-2); }
+  .goal-in { display: flex; align-items: center; gap: 10px; margin-top: 12px; font-size: .9375rem; color: var(--ink-2); }
+  .goal-in .input { width: 76px; text-align: center; font-weight: 600; }
+  button.chip { border: 0; }
+  .chip.on { background: var(--ink); color: var(--paper); }
   @media (prefers-reduced-motion: no-preference) {
     .ticket-wrap.feeding { animation: feed .34s cubic-bezier(.16,1,.3,1); }
   }
@@ -496,7 +515,31 @@
                 <div class="tk-row"><span class="lbl">Egresos</span><span class="lead"></span><span class="num out" id="tkOut">—</span></div>
                 <div class="tk-rule"></div>
                 <div class="tk-total"><span class="lbl">Saldo</span><span class="num" id="tkBal">—</span></div>
+                <div class="tk-goal" id="tkGoal" hidden>
+                  <div class="tk-row">
+                    <button class="tk-link" id="goalBtn" type="button"><span id="goalLbl"></span><i data-lucide="pencil"></i></button>
+                    <span class="lead"></span><span class="num" id="tkGoalAmt"></span>
+                  </div>
+                  <div class="goal-bar" id="goalBar" aria-hidden="true"><i id="goalFill"></i></div>
+                  <div class="goal-cap"><span id="goalSpent"></span><span id="goalLimit"></span></div>
+                </div>
                 <p class="tk-note" id="tkNote"></p>
+                <button class="tk-link tk-invite" id="goalInvite" type="button" hidden><i data-lucide="target"></i><span>Poné una meta de ahorro</span></button>
+                <div class="goal-edit" id="goalEdit" hidden>
+                  <p class="lbl-sm">¿Qué parte de lo que entra querés ahorrar?</p>
+                  <div class="chip-list" id="goalChips"></div>
+                  <div class="goal-in">
+                    <label class="sr-only" for="goalPct">Porcentaje de ahorro</label>
+                    <input class="input num" id="goalPct" type="text" inputmode="numeric" maxlength="2" autocomplete="off" placeholder="20">
+                    <span>% de lo que entra</span>
+                  </div>
+                  <p class="form-err" id="goalErr" role="alert" hidden></p>
+                  <div class="actions">
+                    <button class="btn ghost" id="goalCancel" type="button">Cancelar</button>
+                    <button class="btn primary" id="goalSave" type="button">Guardar meta</button>
+                  </div>
+                  <button class="del-btn" id="goalRemove" type="button" hidden>Quitar meta</button>
+                </div>
               </section>
             </div>
           </div>
@@ -791,7 +834,7 @@
       clearPending(); currentUser = session.user;
       gate.hidden = true; app.hidden = false;
       $("who").textContent = "Entraste como " + (currentUser.email || "");
-      if (loadedFor !== currentUser.id) { loadedFor = currentUser.id; resetForm(); loadData(); } else render();
+      if (loadedFor !== currentUser.id) { loadedFor = currentUser.id; $("goalEdit").hidden = true; resetForm(); loadData(); } else render();
     } else {
       currentUser = null; loadedFor = null; state = []; loading = true; editing = null;
       app.hidden = true; gate.hidden = false;
@@ -945,9 +988,17 @@
     icons();
   }
 
+  function goalPct() {
+    var v = currentUser && currentUser.user_metadata ? currentUser.user_metadata.meta_ahorro : null;
+    return typeof v === "number" && v > 0 && v < 100 ? v : null;
+  }
+
   function renderTicket(d, vd) {
     $("tkTitle").textContent = cap(monthFmt.format(vd));
-    var n = d.movs.length, note = $("tkNote"), bal = $("tkBal");
+    var n = d.movs.length, note = $("tkNote"), bal = $("tkBal"), g = goalPct();
+    var editingGoal = !$("goalEdit").hidden;
+    $("tkGoal").hidden = loading || g === null;
+    $("goalInvite").hidden = loading || g !== null || editingGoal;
     if (loading) {
       $("tkCount").textContent = "Cargando…";
       $("tkIn").textContent = "—"; $("tkOut").textContent = "—"; bal.textContent = "—"; bal.classList.remove("neg");
@@ -958,17 +1009,85 @@
     $("tkOut").textContent = money(d.egreso);
     var b = d.ingreso - d.egreso;
     bal.textContent = money(b); bal.classList.toggle("neg", b < 0);
-    var icon, cls, text;
-    if (n === 0) { icon = "plus"; cls = ""; text = "Cargá tu primer movimiento del mes."; }
-    else if (b < 0) { icon = "circle-alert"; cls = "neg"; text = "Gastaste " + money(-b) + " más de lo que entró."; }
-    else {
-      var pct = Math.round(d.egreso / d.ingreso * 100);
-      icon = "circle-check"; cls = "pos";
-      text = pct === 0 ? "Todavía no gastaste nada de lo que entró." : "Llevás gastado el " + pct + "% de lo que entró.";
+
+    var icon = "plus", cls = "", text = "Cargá tu primer movimiento del mes.";
+    if (g !== null) {
+      // Meta: ahorrar g% de lo que entra -> límite de gasto = ingresos - meta.
+      var goalAmt = Math.round(d.ingreso * g / 100), limit = d.ingreso - goalAmt;
+      $("goalLbl").textContent = "Meta: ahorrar " + g + "%";
+      $("tkGoalAmt").textContent = d.ingreso > 0 ? money(goalAmt) : "—";
+      var ratio = limit > 0 ? d.egreso / limit : (d.egreso > 0 ? 2 : 0);
+      $("goalFill").style.width = Math.min(100, ratio * 100).toFixed(1) + "%";
+      $("goalBar").classList.toggle("over", ratio > 1);
+      $("goalSpent").textContent = "Gastado " + money(d.egreso);
+      $("goalLimit").textContent = d.ingreso > 0 ? "Límite " + money(limit) : "";
+      if (d.ingreso === 0) {
+        icon = "info"; text = "Cargá lo que entró este mes y calculo cuánto podés gastar.";
+      } else if (b < 0) {
+        icon = "circle-alert"; cls = "neg"; text = "Gastaste " + money(-b) + " más de lo que entró.";
+      } else if (d.egreso <= limit) {
+        var left = limit - d.egreso;
+        icon = "circle-check"; cls = "pos";
+        text = left === 0 ? "Llegaste justo al límite: ahorrás tu " + g + "%." : "Podés gastar " + money(left) + " más y cumplís tu meta.";
+      } else {
+        icon = "circle-alert"; cls = "neg";
+        text = "Te pasaste " + money(d.egreso - limit) + " del límite. Este mes ahorrás el " + Math.round(b / d.ingreso * 100) + "%.";
+      }
+    } else if (n > 0) {
+      if (b < 0) { icon = "circle-alert"; cls = "neg"; text = "Gastaste " + money(-b) + " más de lo que entró."; }
+      else {
+        var pct = Math.round(d.egreso / d.ingreso * 100);
+        icon = "circle-check"; cls = "pos";
+        text = pct === 0 ? "Todavía no gastaste nada de lo que entró." : "Llevás gastado el " + pct + "% de lo que entró.";
+      }
     }
     note.className = "tk-note " + cls;
     note.innerHTML = '<i data-lucide="' + icon + '"></i><span>' + esc(text) + "</span>";
   }
+
+  // ---------------- savings goal editor ----------------
+  var GOAL_PRESETS = [10, 15, 20, 30];
+  function paintGoalChips() {
+    var box = $("goalChips"), cur = parseInt($("goalPct").value, 10);
+    box.innerHTML = "";
+    GOAL_PRESETS.forEach(function (p) {
+      var b = document.createElement("button");
+      b.type = "button"; b.className = "chip" + (p === cur ? " on" : ""); b.textContent = p + "%";
+      b.setAttribute("aria-pressed", p === cur ? "true" : "false");
+      b.onclick = function () { $("goalPct").value = String(p); paintGoalChips(); hideErr("goalErr"); };
+      box.appendChild(b);
+    });
+  }
+  function openGoalEdit() {
+    var g = goalPct();
+    $("goalPct").value = String(g || 20);
+    paintGoalChips(); hideErr("goalErr");
+    $("goalRemove").hidden = g === null;
+    $("goalEdit").hidden = false; $("goalInvite").hidden = true;
+    if (fine.matches) $("goalPct").focus();
+  }
+  function closeGoalEdit() { $("goalEdit").hidden = true; render(); }
+  function saveGoal(v, btn) {
+    hideErr("goalErr"); setBusy(btn, true, "Guardando…");
+    sb.auth.updateUser({ data: { meta_ahorro: v } }).then(function (r) {
+      setBusy(btn, false);
+      if (r.error) { showErr("goalErr", "No se pudo guardar la meta. Probá de nuevo."); return; }
+      if (r.data && r.data.user) currentUser = r.data.user;
+      $("goalEdit").hidden = true; render(); feed();
+      toast(v ? "Meta guardada: ahorrar el " + v + "% de lo que entra." : "Quitaste la meta de ahorro.");
+    }).catch(function () { setBusy(btn, false); showErr("goalErr", "No hay conexión. Probá de nuevo."); });
+  }
+  $("goalPct").addEventListener("input", function () { this.value = this.value.replace(/\D/g, "").slice(0, 2); paintGoalChips(); hideErr("goalErr"); });
+  $("goalPct").addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); $("goalSave").click(); } });
+  $("goalBtn").onclick = openGoalEdit;
+  $("goalInvite").onclick = openGoalEdit;
+  $("goalCancel").onclick = closeGoalEdit;
+  $("goalSave").onclick = function () {
+    var v = parseInt($("goalPct").value, 10);
+    if (!(v >= 1 && v <= 90)) { showErr("goalErr", "Elegí un porcentaje entre 1 y 90."); $("goalPct").focus(); return; }
+    saveGoal(v, this);
+  };
+  $("goalRemove").onclick = function () { saveGoal(null, this); };
 
   function renderList(movs, vd) {
     var box = $("list"); box.innerHTML = "";
