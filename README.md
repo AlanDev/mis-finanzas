@@ -19,6 +19,15 @@ Instalable en el celu como app (PWA con ícono propio y pantalla completa).
    `movimientos` con seguridad por fila (cada usuario ve solo lo suyo).
 3. En **Authentication → Providers**, dejá habilitado **Email** (viene activado).
 
+### 1b. Mandar el código en el mail (para entrar desde el celu)
+La app instalada en el iPhone no puede recibir el link del mail (iOS lo abre en Safari).
+Por eso se entra con un **código de 6 números**. Para que el mail lo traiga:
+Supabase → **Authentication → Email Templates → Magic Link** y agregá en el cuerpo:
+
+```html
+<p>Tu código para entrar: <strong>{{ .Token }}</strong></p>
+```
+
 ### 2. Configurar las claves
 En **Project Settings → API** copiá:
 - **Project URL** → `SUPABASE_URL`
